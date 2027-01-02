@@ -16,7 +16,7 @@ export class Flock {
   pick(c) { let s = 0; for (const [, w] of c) s += w; let r = this.rnd() * s; for (const [i, w] of c) { r -= w; if (r <= 0) return i; } return c[0][0]; }
   P(b, i = b.at) { return this.d.groups[b.g].perches[i]; }
   foot(b, i = b.at, s = b.spot) { const q = this.P(b, i).p; return [q[0] + s[0], q[1] + s[1], q[2]]; }
-  dist(p) { let d = this.you ? Math.hypot(p[0] - this.you[0], p[1] - this.you[1]) : 99; for (const c of this.cats || []) if (c.outdoors) d = Math.min(d, Math.hypot(p[0] - c.pos[0], p[1] - c.pos[1]) * 1.25); return d; } // how far the nearest danger is: you, or a cat outdoors
+  dist(p) { let d = this.you ? Math.hypot(p[0] - this.you[0], p[1] - this.you[1], this.you[2]) : 99; for (const c of this.cats || []) if (c.outdoors) d = Math.min(d, Math.hypot(p[0] - c.pos[0], p[1] - c.pos[1]) * 1.25); return d; } // how far the nearest danger is: you, or a cat outdoors
   // how close you may come
   shy(b) { const near = b.kind === 'robin' ? 2 : 3; return near * (this.rush > 0 ? 1.7 : 1) * (this.still > 10 && b.scared <= 0 ? 0.8 : 1); }
   taken(b, i) { const q = this.P(b, i).p; return this.birds.some((o) => { if (o === b || o.g !== b.g) return false; const r = o.at === i || o.to === i ? 1 : 0; const z = o.mode === 'fly' ? this.foot(o, o.to, o.goalSpot) : o.foot; return r || Math.hypot(z[0] - q[0], z[1] - q[1], z[2] - q[2]) < 0.13; }); }
@@ -50,7 +50,7 @@ export class Flock {
     if (b.act === 'turn' || b.act === 'shift') { const q = this.P(b); b.turnTo = q.k === 'net' || q.k === 'chain' ? clamp(b.face + (this.rnd() - 0.5) * 1.4, -PI * 1.25, PI * 1.25) : q.f ? this.facing(b, b.at) : b.face + (this.rnd() - 0.5) * 3; }
   }
   update(dt, you, speed) {
-    this.time += dt; if (you) { const v = speed ?? (this.you ? Math.hypot(you[0] - this.you[0], you[1] - this.you[1]) / Math.max(dt, 1e-4) : 0); this.still = v > 0.3 ? 0 : this.still + dt; this.rush = v > 3 && v < 12 ? 0.6 : Math.max(0, this.rush - dt); this.you = [you[0], you[1]]; }
+    this.time += dt; if (you) { const v = speed ?? (this.you ? Math.hypot(you[0] - this.you[0], you[1] - this.you[1]) / Math.max(dt, 1e-4) : 0); this.still = v > 0.3 ? 0 : this.still + dt; this.rush = v > 3 && v < 12 ? 0.6 : Math.max(0, this.rush - dt); this.you = [you[0], you[1], you[2] || 0]; }
     // now and then one robin looks in on the other one's garden, and is seen off
     const R = this.birds.filter((b) => b.kind === 'robin'); this.visit -= dt; if (this.visit < 0 && R.length > 1) { this.visit = 80 + this.rnd() * 120; const b = R[(this.rnd() * 2) | 0]; if (b.g === b.home) b.trip = 1; }
     for (const b of this.birds) this.one(b, dt); return this;
